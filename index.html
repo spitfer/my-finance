@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>My Finance 2.8.0</title>
+  <title>My Finance 2.8.1</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -655,7 +655,7 @@ html,body{max-width:100%;}
  #mf23Welcome .mf23-authnote{text-align:center;color:#a9bfd4;font-size:12px;margin:15px 0 0;line-height:1.5}
  #mf23Welcome .mf23-foot{margin-top:auto;padding-top:30px;color:#7895af;text-align:center;font-size:11px;line-height:1.5}
 }
-</style><meta name="my-finance-build" content="2.8.0-20261227">
+</style><meta name="my-finance-build" content="2.8.1-20261227">
 </head>
 <body>
 <div id="mfMobileShell" aria-label="My Finance Mobile">
@@ -1519,6 +1519,9 @@ if(matchMedia('(max-width:760px), (max-width:1100px) and (pointer:coarse)').matc
 #mf25.pc .nav{position:static;order:1;flex:none;max-width:760px;width:100%;margin:0 auto;border:0;padding-bottom:0;box-sizing:border-box}
 #mf25.pc .wrap{order:2;max-width:760px;width:100%;margin:0 auto;padding-top:12px;box-sizing:border-box}
 #mf25.pc svg[role=img]{display:block;max-width:470px;margin:0 auto}
+#mf25 .top .ico{flex:none}
+@media (max-width:389px){#mf25 .top h1{font-size:17px}#mf25 .top .month{padding-left:11px}}
+@media (max-width:350px){#mf25 .top h1{color:transparent;font-size:1px}}
 #mf25Back{display:none}
 @media (max-width:760px), (max-width:1100px) and (pointer:coarse){
 #mfMobileShell.mf25-on{padding:0!important}
@@ -1805,8 +1808,8 @@ function draw(){
  else if(!C)corpo=`<div class="card empty">${/^Não foi/.test(situacao())?'A planilha não abriu.<br><br><button class="btn" data-ref>Tentar de novo</button>':'Carregando sua planilha…'}</div>`;
  else try{corpo=V[S.tab]()}catch(e){console.error('Telas novas',e);corpo=vazio('Esta tela não abriu: '+esc(e.message)+'<br><br><button class="btn" data-velho>Ver telas antigas</button>')}
  const y=onde(),bs=[...root.querySelectorAll('button')],f=bs.indexOf(document.activeElement);
- root.innerHTML=`<header class="top"><h1>${t}</h1>${C?`<select class="month" data-mes-sel aria-label="Mês">${C.opts.map(k=>`<option value="${k}" ${k===S.mes?'selected':''}>${Curto(k)} ${k.slice(0,4)}</option>`).join('')}</select>`:''}<button class="ico" aria-label="Mais opções" data-menu aria-expanded="${S.menu}">${ic('more')}</button></header>
- ${S.menu?`<div class="menu"><p>Versão 2.8.0<br>${esc(T('mfFileName').textContent)}</p>${PC?'':'<button data-capa>Ir para a capa</button>'}<button data-ref>Atualizar do OneDrive</button>${PC?'':'<button data-velho>Ver telas antigas</button>'}<button data-sair>Sair</button></div>`:''}
+ root.innerHTML=`<header class="top">${PC?'':'<button class="ico casa" aria-label="Voltar para a capa" data-capa><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 11 12 4l8.500 7M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></svg></button>'}<h1>${!PC&&S.tab==='fluxo'?'Fluxo':t}</h1>${C?`<select class="month" data-mes-sel aria-label="Mês">${C.opts.map(k=>`<option value="${k}" ${k===S.mes?'selected':''}>${Curto(k)} ${k.slice(0,4)}</option>`).join('')}</select>`:''}<button class="ico" aria-label="Mais opções" data-menu aria-expanded="${S.menu}">${ic('more')}</button></header>
+ ${S.menu?`<div class="menu"><p>Versão 2.8.1<br>${esc(T('mfFileName').textContent)}</p><button data-ref>Atualizar do OneDrive</button>${PC?'':'<button data-velho>Ver telas antigas</button>'}<button data-sair>Sair</button></div>`:''}
  <div class="wrap"><p class="upd" role="status">${esc(situacao())}</p>${corpo}</div>
  <nav class="nav" aria-label="Principal">${TABS.map(([a,b,c,e])=>`<button data-go="${a}" ${a===S.tab?'aria-current="page"':''}>${ic(c)}${e||b}</button>`).join('')}</nav>`;
  if(f>=0)root.querySelectorAll('button')[f]?.focus({preventScroll:true});rolar(y)}
