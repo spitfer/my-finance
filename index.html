@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>My Finance 2.7.0</title>
+  <title>My Finance 2.8.0</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -655,7 +655,7 @@ html,body{max-width:100%;}
  #mf23Welcome .mf23-authnote{text-align:center;color:#a9bfd4;font-size:12px;margin:15px 0 0;line-height:1.5}
  #mf23Welcome .mf23-foot{margin-top:auto;padding-top:30px;color:#7895af;text-align:center;font-size:11px;line-height:1.5}
 }
-</style><meta name="my-finance-build" content="2.7.0-20261227">
+</style><meta name="my-finance-build" content="2.8.0-20261227">
 </head>
 <body>
 <div id="mfMobileShell" aria-label="My Finance Mobile">
@@ -1021,7 +1021,7 @@ function mfWeekly(wb){const ws=wb.Sheets['Plan'];if(!ws)throw Error('Aba Plan au
 // ---- Automático (2.7): completa e padroniza os dados na memória ao abrir. A planilha no OneDrive não é alterada.
 const mfAutoCelular=matchMedia('(max-width:760px), (max-width:1100px) and (pointer:coarse)').matches;
 // IPCA mensal oficial (série 433 do Banco Central). Só leitura pública; se falhar, vale a aba IPCA.
-const mfIpca=mfAutoCelular?Promise.resolve(null):fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/20?formato=json',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null).then(a=>Array.isArray(a)?a.map(x=>{const [,m,y]=String(x.data).split('/').map(Number),v=Number(String(x.valor).replace(',','.'));return m&&y&&Number.isFinite(v)?{k:y*12+m-1,v:Math.round(v*100)/10000}:null}).filter(Boolean):null).catch(()=>null);
+const mfIpca=fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/20?formato=json',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():null).then(a=>Array.isArray(a)?a.map(x=>{const [,m,y]=String(x.data).split('/').map(Number),v=Number(String(x.valor).replace(',','.'));return m&&y&&Number.isFinite(v)?{k:y*12+m-1,v:Math.round(v*100)/10000}:null}).filter(Boolean):null).catch(()=>null);
 async function mfAuto(wb){
  const M=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],U=XLSX.utils;
  const n=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase(),mes=s=>M.findIndex(m=>n(m)===n(s)),num=v=>typeof v==='number'&&Number.isFinite(v)?v:0;
@@ -1045,14 +1045,17 @@ async function mfAuto(wb){
  // Investimentos: ano nos títulos e linha Total quando estiver vazia
  const I=wb.Sheets.Investimentos,v=aoa('Investimentos'),hs=comAno((v[0]||[]).map((h,q)=>q?ler(h):null)),tot=v.findIndex(r=>n(r[0])==='total');
  hs.forEach((x,q)=>{if(!x||x.y===null)return;por(I,0,q,nome(x.y*12+x.m));if(tot>0&&typeof v[tot][q]!=='number'){const L=v.slice(1,tot).filter(r=>String(r[0]).trim()&&typeof r[q]==='number');if(L.length)por(I,tot,q,L.reduce((a,r)=>a+r[q],0))}});
+ const ip=new Map(),bruto=U.sheet_to_json(wb.Sheets.IPCA,{header:1,defval:'',blankrows:false}).filter(r=>ler(r[0])),li=comAno(bruto.map(r=>ler(r[0])));
+ li.forEach((x,i)=>{if(x.y!==null&&bruto[i][1]!=='')ip.set(x.y*12+x.m,bruto[i][1])});
+ const completar=a=>{for(const x of a||[])if(!ip.has(x.k))ip.set(x.k,x.v)},valor=x=>{if(typeof x==='number')return x;const t=String(x).trim().replace('%','').replace(',','.');return t===''||isNaN(t)?null:/%/.test(String(x))||Math.abs(+t)>1?+t/100:+t};
+ const publicar=()=>{window.mfIpcaMeses=Object.fromEntries([...ip].map(([k,x])=>[Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0'),valor(x)]).filter(x=>x[1]!==null));window.dispatchEvent(new Event('mf-ipca'))};
+ publicar();mfIpca.then(a=>{if(a){completar(a);publicar()}});
  if(mfAutoCelular)return null;
  // Painel 1: receitas com o mês da data, despesas somadas da Base e IPCA
  const rd=[['Origem','Grupo','Mês','Dia','Tipo','Valor']];
  for(const r of U.sheet_to_json(wb.Sheets['base receita vs despesa'],{defval:''})){if(n(r.Tipo)==='despesa'||r.Valor==='')continue;const k=dataK(r.Dia);rd.push([r.Origem,r.Grupo,k===null?r['Mês']:nome(k),'',r.Tipo,r.Valor])}
  for(const k in col){const s=rows.reduce((a,x)=>a+num(x.r[col[k]]),0);if(s)rd.push(['Casal','Casal',nome(+k),'','Despesa',s])}
- const ip=new Map(),bruto=U.sheet_to_json(wb.Sheets.IPCA,{header:1,defval:'',blankrows:false}).filter(r=>ler(r[0])),li=comAno(bruto.map(r=>ler(r[0])));
- li.forEach((x,i)=>{if(x.y!==null&&bruto[i][1]!=='')ip.set(x.y*12+x.m,bruto[i][1])});
- const of=await Promise.race([mfIpca,new Promise(r=>setTimeout(()=>r(null),2500))]);if(of)for(const x of of)if(!ip.has(x.k))ip.set(x.k,x.v);
+ const of=await Promise.race([mfIpca,new Promise(r=>setTimeout(()=>r(null),2500))]);completar(of);
  const inv=aoa('Investimentos'),q0=[0,...hs.map((x,q)=>x&&x.y!==null?q:0).filter(Boolean)],nw=U.book_new();
  U.book_append_sheet(nw,U.aoa_to_sheet(rd),'base receita vs despesa');U.book_append_sheet(nw,U.aoa_to_sheet(inv.filter((r,i)=>!i||String(r[0]).trim()).map((r,i)=>q0.map(q=>!i&&!q?'Investimento':r[q]===''?null:r[q]))),'Investimentos');
  U.book_append_sheet(nw,U.aoa_to_sheet([['Mes','IPCA'],...[...ip].sort((a,z)=>a[0]-z[0]).map(([k,x])=>[nome(k),x])]),'IPCA');
@@ -1645,11 +1648,23 @@ function despesas(){
  <div class="seg"><button data-order="cat" aria-pressed="${S.order==='cat'}">Por categoria</button><button data-order="val" aria-pressed="${S.order==='val'}">Maior valor</button></div><div data-list>${despList()}</div>`}
 
 // ---- Investimentos
+// Carteira contra o IPCA: mesma conta do painel do computador (variação do patrimônio menos IPCA do mês)
+function inflacao(see){
+ const I=window.mfIpcaMeses||{},ano=S.mes.slice(0,4),s2=v=>(v>0?'+':'')+P(v,2),dif=(a,b)=>Math.round(a*100)/100-Math.round(b*100)/100;
+ const c=see(S.mes),i=I[S.mes],cor=d=>d>0.10?'good':d<-0.10?'bad':'',txt=d=>Math.abs(d)<=0.10?'Em linha com a inflação':P(Math.abs(d),2).replace('%',' ponto percentual').replace(/^((?!0,|1,).*)ponto percentual/,'$1pontos percentuais')+(d>0?' acima da inflação':' abaixo da inflação');
+ if(c.changePct===null)return '';
+ let fc=1,fi=1,ult=null,pri=null;for(let m=1;m<=+S.mes.slice(5);m++){const k=ano+'-'+String(m).padStart(2,'0'),x=see(k);if(!x||x.changePct===null||I[k]===undefined){if(ult)break;continue}pri??=k;ult=k;fc*=1+x.changePct/100;fi*=1+I[k]}
+ const par=(a,b)=>`<div class="two"><span><small>Carteira</small><b>${s2(a)}</b></span><span><small>IPCA</small><b>${s2(b)}</b></span></div>`;
+ const d=i===undefined?null:dif(c.changePct,i*100),da=ult?dif((fc-1)*100,(fi-1)*100):0;
+ return `<section class="card" data-ipca><h2>Contra a inflação</h2><div class="lab">${A.months[mi(S.mes)]}</div>${d===null?`<div>O IPCA de ${longo(S.mes)} ainda não está disponível.</div>`:`<b class="${cor(d)}" style="font-size:18px">${txt(d)}</b>${par(c.changePct,i*100)}`}
+ ${ult&&ult!==pri?`<div class="lab" style="margin-top:18px">${ano}, de ${longo(pri)} a ${longo(ult)}</div><b class="${cor(da)}" style="font-size:18px">${txt(da)}</b>${par((fc-1)*100,(fi-1)*100)}`:''}
+ <div class="sub" style="margin-top:12px">Depósitos e resgates também entram na variação da carteira.</div></section>`}
 function investimentos(){
  const see=k=>memo('iv'+k,()=>A.investments(C,k)),c=see(S.mes);if(!c)return vazio(`A aba Investimentos não tem valores de ${longo(S.mes)} de ${S.mes.slice(0,4)}.`);
  const ks=[5,4,3,2,1,0].map(i=>soma(S.mes,-i)).filter(see),a=ks.map(k=>see(k).current),it=c.entries.filter(e=>e.value),same=c.prior!==null&&c.entries.every(e=>e.previous===null||e.previous===e.value)&&Math.abs(c.current-c.prior)<.005;
  const g=groups(it.map(e=>({k:e.name.split(' ')[0]==='Previ'?e.name:e.name.split(' ')[0],n:e.name,v:e.value})),'k'),lo=Math.min(...a),hi=Math.max(...a),n=a.length-1,X=i=>8+(n?i*314/n:157),Y=v=>74-(hi>lo?(v-lo)/(hi-lo):.5)*54,df=a[n]-a[0];
  return `<section class="card"><div class="lab">Patrimônio em ${longo(S.mes)}</div><div class="hero">${R(c.current)}</div><div class="sub">${c.prior===null?'Não há mês anterior para comparar.':same?`Nenhum investimento mudou em relação ao mês anterior. Confira se ${longo(S.mes)} já foi atualizado.`:`${df===undefined?'':''}${c.changePct>0?'+':''}${P(c.changePct,2)} em relação ao mês anterior`}</div></section>
+ ${inflacao(see)}
  ${n?`<section class="card"><h2>Evolução em ${n+1} meses</h2><svg viewBox="0 0 330 100" width="100%" role="img" aria-label="Patrimônio de ${R(a[0])} em ${longo(ks[0])} a ${R(a[n])} em ${longo(ks[n])}"><path d="M${a.map((v,i)=>X(i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--rec)" stroke-width="2"/>${a.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(--rec)" stroke="var(--card)" stroke-width="2"><title>${Curto(ks[i])}: ${R(v)}</title></circle><text x="${X(i)}" y="96" font-size="11.5" fill="var(--soft)" text-anchor="${i===0?'start':i===n?'end':'middle'}">${Curto(ks[i])}</text>`).join('')}</svg>
  <div class="read" style="grid-template-columns:1fr 1fr"><span><span class="lab">${A.months[mi(ks[0])]}</span><b>${R(a[0])}</b></span><span><span class="lab">Variação até ${longo(ks[n])}</span><b>${df>0?'+':''}${R(df)} (${P((a[n]/a[0]-1)*100,1)})</b></span></div><div class="sub" style="margin-top:8px">Escala ampliada para mostrar a variação.</div></section>`:''}
  <section class="card"><h2>Onde está o patrimônio</h2>${g.map(x=>{const o=S.iopen.has(x.n),many=x.rows.length>1,head=`<div class="row"><span>${many?`<span class="chev" style="display:inline-block;width:14px${o?';transform:rotate(90deg)':''}">›</span>`:''}${inome(many||x.n.startsWith('Previ')?x.n:x.rows[0].n)}</span><span><b>${R(x.v)}</b> <span class="sub">${P(x.v/c.current*100,1)}</span></span></div><div class="bar"><i style="width:${Math.max(0,x.v/g[0].v*100)}%"></i></div>`;return`<div class="cat">${many?`<button data-inv="${esc(x.n)}" aria-expanded="${o}" style="width:100%;padding:0">${head}</button>`:head}${o&&many?`<div class="in">${x.rows.map(y=>`<div class="row"><span>${inome(y.n)}</span><b>${R(y.v)}</b></div>`).join('')}</div>`:''}</div>`}).join('')}</section>`}
@@ -1791,7 +1806,7 @@ function draw(){
  else try{corpo=V[S.tab]()}catch(e){console.error('Telas novas',e);corpo=vazio('Esta tela não abriu: '+esc(e.message)+'<br><br><button class="btn" data-velho>Ver telas antigas</button>')}
  const y=onde(),bs=[...root.querySelectorAll('button')],f=bs.indexOf(document.activeElement);
  root.innerHTML=`<header class="top"><h1>${t}</h1>${C?`<select class="month" data-mes-sel aria-label="Mês">${C.opts.map(k=>`<option value="${k}" ${k===S.mes?'selected':''}>${Curto(k)} ${k.slice(0,4)}</option>`).join('')}</select>`:''}<button class="ico" aria-label="Mais opções" data-menu aria-expanded="${S.menu}">${ic('more')}</button></header>
- ${S.menu?`<div class="menu"><p>Versão 2.7.0<br>${esc(T('mfFileName').textContent)}</p>${PC?'':'<button data-capa>Ir para a capa</button>'}<button data-ref>Atualizar do OneDrive</button>${PC?'':'<button data-velho>Ver telas antigas</button>'}<button data-sair>Sair</button></div>`:''}
+ ${S.menu?`<div class="menu"><p>Versão 2.8.0<br>${esc(T('mfFileName').textContent)}</p>${PC?'':'<button data-capa>Ir para a capa</button>'}<button data-ref>Atualizar do OneDrive</button>${PC?'':'<button data-velho>Ver telas antigas</button>'}<button data-sair>Sair</button></div>`:''}
  <div class="wrap"><p class="upd" role="status">${esc(situacao())}</p>${corpo}</div>
  <nav class="nav" aria-label="Principal">${TABS.map(([a,b,c,e])=>`<button data-go="${a}" ${a===S.tab?'aria-current="page"':''}>${ic(c)}${e||b}</button>`).join('')}</nav>`;
  if(f>=0)root.querySelectorAll('button')[f]?.focus({preventScroll:true});rolar(y)}
@@ -1836,6 +1851,7 @@ if(PC){const item=document.getElementById('mf25Nav'),g=x=>document.getElementByI
   document.querySelectorAll('#navList .nav-item').forEach(x=>x.classList.toggle('active',x===item));document.querySelectorAll('.dash-iframe').forEach(f=>f.classList.remove('active'));
   g('welcome').style.display='none';g('noDashboardMsg').classList.remove('visible');g('mainTitle').textContent='Dashboard · Cash Flow and Settlement';g('breadcrumb').textContent='Personal Finance Portal · Dashboard 04';g('backToHomeBtn').style.display='inline-flex';S.pc=true;modo();draw()});
  g('backToHomeBtn').addEventListener('click',sair)}
+window.addEventListener('mf-ipca',()=>{if(C&&S.tab==='investimentos'&&!S.capa)draw()});
 modo();draw();
 })();
 </script></body>
