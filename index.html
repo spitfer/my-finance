@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>My Finance 2.8.1</title>
+  <title>My Finance 2.9.0</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -655,7 +655,7 @@ html,body{max-width:100%;}
  #mf23Welcome .mf23-authnote{text-align:center;color:#a9bfd4;font-size:12px;margin:15px 0 0;line-height:1.5}
  #mf23Welcome .mf23-foot{margin-top:auto;padding-top:30px;color:#7895af;text-align:center;font-size:11px;line-height:1.5}
 }
-</style><meta name="my-finance-build" content="2.8.1-20261227">
+</style><meta name="my-finance-build" content="2.9.0-20261227">
 </head>
 <body>
 <div id="mfMobileShell" aria-label="My Finance Mobile">
@@ -1519,6 +1519,7 @@ if(matchMedia('(max-width:760px), (max-width:1100px) and (pointer:coarse)').matc
 #mf25.pc .nav{position:static;order:1;flex:none;max-width:760px;width:100%;margin:0 auto;border:0;padding-bottom:0;box-sizing:border-box}
 #mf25.pc .wrap{order:2;max-width:760px;width:100%;margin:0 auto;padding-top:12px;box-sizing:border-box}
 #mf25.pc svg[role=img]{display:block;max-width:470px;margin:0 auto}
+#mf25 .subi{display:block;width:100%;padding:0;min-height:44px;border-top:1px solid #21364f}#mf25 .subi .row{border-top:0;padding:11px 0}#mf25 .subi .chev{display:inline-block;width:14px;color:var(--soft);transition:transform .15s}#mf25 .subi[aria-expanded=true] .chev{transform:rotate(90deg)}
 #mf25 .top .ico{flex:none}
 @media (max-width:389px){#mf25 .top h1{font-size:17px}#mf25 .top .month{padding-left:11px}}
 @media (max-width:350px){#mf25 .top h1{color:transparent;font-size:1px}}
@@ -1635,11 +1636,14 @@ function insights(){
 // ---- Despesas
 const line=x=>`<div class="row"><span>${esc(x.d)}<br><span class="sub">${nm(x.s||x.c)}${x.w==='huawei'?'':' · '+esc(x.p)} · ${nm(x.o)}</span></span><b>${R(x.v)}</b></div>`;
 const doMes=()=>tx(S.mes).filter(x=>x.p);
+// dentro da categoria, soma os lançamentos da mesma subcategoria (sem diferenciar maiúsculas e acentos)
+function subs(g,q){const G=groups(g.rows.map(x=>({...x,sk:norm(x.s||x.c)})),'sk');if(G.length<2)return g.rows.map(line).join('');
+ return G.map(z=>{if(z.rows.length<2)return line(z.rows[0]);const k=g.n+'|'+z.n,o=q||S.open.has(k);return`<button class="subi" data-open="${esc(k)}" aria-expanded="${!!o}"><span class="row"><span><span class="chev">›</span>${nm(z.rows[0].s||z.rows[0].c)} <span class="sub">${z.rows.length}</span></span><b>${R(z.v)}</b></span></button>${o?`<div class="in">${z.rows.map(line).join('')}</div>`:''}`}).join('')}
 function despList(){
  const q=norm(S.q),rows=doMes().filter(x=>!S.off.p.has(x.p)&&!S.off.t.has(x.t)&&!S.off.o.has(x.o)&&(!q||norm([x.d,x.c,x.s].join(' ')).includes(q))).sort((a,b)=>b.v-a.v);
  let h=`<section class="card"><div class="row"><span class="lab">${lanc(rows.length)}</span><b style="font-size:21px">${R(sum(rows,x=>x.v))}</b></div></section>`;
  if(!rows.length)return h+vazio('Nada encontrado. Tente outra palavra ou revise os filtros.');
- if(S.order==='cat')return h+'<section class="card list">'+groups(rows,'c').map(g=>{const o=q||S.open.has(g.n);return`<div><button class="item" data-open="${esc(g.n)}" aria-expanded="${!!o}"><span class="row"><span><span class="chev">›</span>${nm(g.n)} <span class="sub">${g.rows.length}</span></span><b>${R(g.v)}</b></span></button>${o?`<div class="in">${g.rows.map(line).join('')}</div>`:''}</div>`}).join('')+'</section>';
+ if(S.order==='cat')return h+'<section class="card list">'+groups(rows,'c').map(g=>{const o=q||S.open.has(g.n);return`<div><button class="item" data-open="${esc(g.n)}" aria-expanded="${!!o}"><span class="row"><span><span class="chev">›</span>${nm(g.n)} <span class="sub">${g.rows.length}</span></span><b>${R(g.v)}</b></span></button>${o?`<div class="in">${subs(g,q)}</div>`:''}</div>`}).join('')+'</section>';
  return h+'<section class="card list"><div class="in" style="padding:4px 0">'+rows.map(line).join('')+'</div></section>'}
 function despesas(){
  const modo=`<div class="seg" role="group" aria-label="Visão"><button data-modo="lanc" aria-pressed="${S.modo==='lanc'}">Lançamentos</button><button data-modo="acerto" aria-pressed="${S.modo==='acerto'}">Acerto com Juliana</button></div>`;
@@ -1809,7 +1813,7 @@ function draw(){
  else try{corpo=V[S.tab]()}catch(e){console.error('Telas novas',e);corpo=vazio('Esta tela não abriu: '+esc(e.message)+'<br><br><button class="btn" data-velho>Ver telas antigas</button>')}
  const y=onde(),bs=[...root.querySelectorAll('button')],f=bs.indexOf(document.activeElement);
  root.innerHTML=`<header class="top">${PC?'':'<button class="ico casa" aria-label="Voltar para a capa" data-capa><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 11 12 4l8.500 7M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></svg></button>'}<h1>${!PC&&S.tab==='fluxo'?'Fluxo':t}</h1>${C?`<select class="month" data-mes-sel aria-label="Mês">${C.opts.map(k=>`<option value="${k}" ${k===S.mes?'selected':''}>${Curto(k)} ${k.slice(0,4)}</option>`).join('')}</select>`:''}<button class="ico" aria-label="Mais opções" data-menu aria-expanded="${S.menu}">${ic('more')}</button></header>
- ${S.menu?`<div class="menu"><p>Versão 2.8.1<br>${esc(T('mfFileName').textContent)}</p><button data-ref>Atualizar do OneDrive</button>${PC?'':'<button data-velho>Ver telas antigas</button>'}<button data-sair>Sair</button></div>`:''}
+ ${S.menu?`<div class="menu"><p>Versão 2.9.0<br>${esc(T('mfFileName').textContent)}</p><button data-ref>Atualizar do OneDrive</button>${PC?'':'<button data-velho>Ver telas antigas</button>'}<button data-sair>Sair</button></div>`:''}
  <div class="wrap"><p class="upd" role="status">${esc(situacao())}</p>${corpo}</div>
  <nav class="nav" aria-label="Principal">${TABS.map(([a,b,c,e])=>`<button data-go="${a}" ${a===S.tab?'aria-current="page"':''}>${ic(c)}${e||b}</button>`).join('')}</nav>`;
  if(f>=0)root.querySelectorAll('button')[f]?.focus({preventScroll:true});rolar(y)}
